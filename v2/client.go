@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"unicode/utf8"
 )
 
 const (
@@ -527,12 +528,19 @@ func (c *Client) AuthUserLookup(ctx context.Context, opts UserLookupOpts) (*User
 	}, nil
 }
 
+// queryLength returns the length of a search query in characters.
+// The query length limits of the Twitter API are in characters, so counting bytes rejects
+// queries with multi-byte characters (e.g. Japanese) that are within the limit.
+func queryLength(query string) int {
+	return utf8.RuneCountInString(query)
+}
+
 // TweetRecentSearch will return a recent search based of a query
 func (c *Client) TweetRecentSearch(ctx context.Context, query string, opts TweetRecentSearchOpts) (*TweetRecentSearchResponse, error) {
 	switch {
 	case len(query) == 0:
 		return nil, fmt.Errorf("tweet recent search: a query is required: %w", ErrParameter)
-	case len(query) > tweetRecentSearchQueryLength:
+	case queryLength(query) > tweetRecentSearchQueryLength:
 		return nil, fmt.Errorf("tweet recent search: the query over the length (%d): %w", tweetRecentSearchQueryLength, ErrParameter)
 	default:
 	}
@@ -608,7 +616,7 @@ func (c *Client) TweetSearch(ctx context.Context, query string, opts TweetSearch
 	switch {
 	case len(query) == 0:
 		return nil, fmt.Errorf("tweet search: a query is required: %w", ErrParameter)
-	case len(query) > tweetSearchQueryLength:
+	case queryLength(query) > tweetSearchQueryLength:
 		return nil, fmt.Errorf("tweet search: the query over the length (%d): %w", tweetSearchQueryLength, ErrParameter)
 	default:
 	}
@@ -985,7 +993,7 @@ func (c *Client) TweetRecentCounts(ctx context.Context, query string, opts Tweet
 	switch {
 	case len(query) == 0:
 		return nil, fmt.Errorf("tweet recent counts: a query is required: %w", ErrParameter)
-	case len(query) > tweetRecentCountsQueryLength:
+	case queryLength(query) > tweetRecentCountsQueryLength:
 		return nil, fmt.Errorf("tweet recent counts: the query over the length (%d): %w", tweetRecentCountsQueryLength, ErrParameter)
 	default:
 	}
@@ -1049,7 +1057,7 @@ func (c *Client) TweetAllCounts(ctx context.Context, query string, opts TweetAll
 	switch {
 	case len(query) == 0:
 		return nil, fmt.Errorf("tweet all counts: a query is required: %w", ErrParameter)
-	case len(query) > tweetAllCountsQueryLength:
+	case queryLength(query) > tweetAllCountsQueryLength:
 		return nil, fmt.Errorf("tweet all counts: the query over the length (%d): %w", tweetAllCountsQueryLength, ErrParameter)
 	default:
 	}
